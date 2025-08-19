@@ -1,0 +1,17 @@
+*.log
+*.aux
+*.bbl
+*.blg
+*.fls
+*.xdv
+*.pdf
+
+*.so
+
+example/bibtex/
+build/
+source/
+dist/
+node_modules/
+build-js/
+.DS_Store
