@@ -1,16 +1,661 @@
-<html>
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <title>Busytex Async</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
-    <script src="https://unpkg.com/react@16/umd/react.development.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@16/umd/react-dom.development.js" crossorigin></script>
-    <script src="https://cdn.jsdelivr.net/npm/dataformsjs@5/js/react/jsxLoader.min.js"></script>
-    <script data-type="module" type="text/babel" src="index.jsx"></script>
+  <meta charset="UTF-8">
+  <title>LaTeX Playground</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: sans-serif;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    #toolbar {
+      padding: 5px;
+      background: #eee;
+      flex: none;
+    }
+
+    #main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    section {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      border-right: 1px solid #ddd;
+      transition: flex 0.3s ease, height 0.3s ease;
+    }
+
+    section h3 {
+      margin: 0;
+      font-size: 14px;
+      background: #f5f5f5;
+      padding: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* collapsed state */
+    section.collapsed {
+      flex: 0 0 auto;
+      height: auto;
+    }
+    section.collapsed .content {
+      display: none;
+    }
+
+    #preview {
+      border: 1px solid #ccc;
+      width: 100%;
+      flex: 1;
+    }
+
+ /* Textarea fills its parent section */
+    textarea {
+      flex: 1;
+      width: 100%;
+      height: 500px;
+      resize: none; /* prevent manual resize */
+      min-height: 0; /* allows flex shrink */
+      box-sizing: border-box;
+      font-family: monospace;
+      font-size: 14px;
+    
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-family: monospace;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* Log section at bottom */
+    #logSection {
+      flex: 0 0 25%;       /* 25% of viewport height */
+      min-height: 100px;   /* keep usable on small screens */
+      max-height: 40%;     /* not too tall */
+      display: flex;
+      flex-direction: column;
+    }
+
+    #logSection .content {
+      flex: 1;
+      overflow-y: auto;
+      background: #111;
+      color: #0f0;
+      padding: 5px;
+      font-family: monospace;
+    }
+
+  .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:var(--muted); }
+  ul.tree { list-style:none; padding-left:14px; margin:0; }
+  .entry { display:flex; align-items:center; gap:8px; padding:3px 0; }
+  .name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .dir  { color:#a7f3d0; }
+  .file { color:#fde68a; }
+
+
+
+     dialog {
+    border: none;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    width: 360px;
+    max-width: 90vw;
+  }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .closeBtn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .row.right { justify-content: flex-end; }
+  input[type="text"] { width: 100%; padding: 8px; box-sizing: border-box; }
+  small { color: #666; }
+  .error { color: #b00020; min-height: 1.2em; }
+
+  </style>
 </head>
-
 <body>
-</body>
+  <!-- Main layout -->
+  <div id="main">
+    <!-- Input LaTeX -->
+    <section id="editorSection">
+      <h3>LaTeX Code <button class="toggleBtn">Hide</button></h3>
+      <div class="content">
+        <textarea id="latexInput">\documentclass{article}
+\begin{document}
+Hello, LaTeX in the browser!
+\end{document}</textarea>
+      </div>
+    </section>
 
+    <!-- PDF Preview (collapsed initially) -->
+    <section id="previewSection" class="collapsed">
+      <h3>PDF Preview <button class="toggleBtn">Show</button></h3>
+      <div class="content">
+        <iframe id="preview"></iframe>
+      </div>
+    </section>
+
+    <!-- File system -->
+    <section id="filesSection">
+      <h3>Filesystem <button class="toggleBtn">Hide</button></h3>
+      <div class="content"  style="overflow: scroll;">
+        <div class="controls">
+            <label class="path">Start path:</label>
+            <input id="emscripten-path" type="text" value="/" />
+            <button id="emscripten-list">List</button>
+            <span id="emscripten-status" class="notice"></span>
+        </div>
+        <div id="emscripten-tree"></div>
+      </div>
+    </section>
+  </div>
+
+    <!-- Toolbar -->
+  <div id="toolbar">
+    <button id="compileBtn">Compile</button>
+  </div>
+  
+  <!-- Logs -->
+  <section id="logSection">
+    <h3>Log <button class="toggleBtn">Hide</button></h3>
+    <div class="content" id="log"></div>
+  </section>
+
+<!-- Dialog -->
+<dialog id="filenameDialog" aria-labelledby="filenameTitle">
+  <form method="dialog" id="filenameForm">
+    <header>
+      <h3 id="filenameTitle" style="margin:0;">Save As</h3>
+      <button type="button" class="closeBtn" aria-label="Close">&times;</button>
+    </header>
+    <label for="filenameInput">File name</label>
+    <input id="filenameInput" name="filename" type="text" placeholder="main.tex" required />
+    <div class="error" id="filenameError"></div>
+    <small>Tip: you can include an extension, e.g. <code>.tex</code> or <code>.pdf</code>.</small>
+    <div class="row right">
+        <button id="okBtn" value="ok">OK</button>
+        <button value="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+
+<!-- Edit File Dialog -->
+<dialog id="editFileDialog">
+  <header>
+    <span id="editFileTitle">Edit File</span>
+    <button type="button" class="closeBtn" aria-label="Close">&times;</button>
+  </header>
+  <textarea id="editFileTextarea"></textarea>
+  <footer>
+    <button class="save">Save</button>
+    <button class="discard">Discard</button>
+  </footer>
+</dialog>
+
+  <script>
+        /* ---------- small helpers ---------- */
+        Array.prototype.insert = function ( index, ...items ) {
+            this.splice( index, 0, ...items );
+        };
+        function normalizePath(p) {
+            if (!p) return '/';
+            if (!p.startsWith('/')) p = '/' + p;
+            return p.replace(/\/+/g,'/').replace(/\/$/,'') || '/';
+        }
+        function makeIdfromPath(p) {
+            return "#" + p.replace(/\/+/g,'_');
+        }
+        const el = (sel, root=document) => root.querySelector(sel);
+        const create = (tag, cls) => { const n=document.createElement(tag); if (cls) n.className=cls; return n; };
+
+        function renderTree(container, node, dir) {
+            container.innerHTML = '';
+            const createFile = create('div');
+            createFile.textContent = 'Create File';
+            createFile.addEventListener('click', async (e) => {
+                e.stopPropagation();
+               
+                const name = await promptFilename({
+                    title: 'Create New File',
+                    placeholder: 'newfile.tex',
+                    defaultValue: 'newfile.tex',
+                    onOk: (n) => {
+                        console.log('Callback on OK with:', n);
+                        window.busytexWorker.postMessage({ type: "createFile", path: dir + "/" + n, content: "" });
+                    }
+                });
+            });
+            container.appendChild(createFile);
+
+            const createFolder = create('div');
+            createFolder.textContent = 'Create Folder';
+            createFolder.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                
+                
+                const name = await promptFilename({
+                    title: 'Create New File',
+                    placeholder: 'newfolder',
+                    defaultValue: 'newfolder',
+                    validate: (n) => {
+                        if (!n.trim()) return 'Name required.';
+                        if (!/^[^\s\\/:*?"<>|]+$/.test(n)) return 'Remove invalid characters.';
+                        return true;
+                    },
+                    onOk: (n) => {
+                        console.log('Callback on OK with:', n);
+                        window.busytexWorker.postMessage({ type: "createFolder", path: dir + "/" + n });
+                    }
+                });
+            });
+            container.appendChild(createFolder);
+
+            container.appendChild(buildUL(node, dir, true));
+
+           
+        }
+
+        function buildUL(node, dir, showPrevious=false) {
+        const ul = create('ul', 'tree');
+        ul.id = makeIdfromPath(dir);
+        ul.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if(node.kind === 'dir') {
+                window.busytexWorker.postMessage({ type: "listFiles", dir: dir });
+            } else {
+                window.busytexWorker.postMessage({ type: "readTextFile" , filePath: dir});
+            }
+        });
+
+        if (showPrevious) {
+            const liPrev = create('li');
+            const rowPrev = create('div', 'entry');
+            const namePrev = create('span', 'name dir');
+            namePrev.textContent = '..';
+            rowPrev.appendChild(namePrev);
+            liPrev.appendChild(rowPrev);
+            liPrev.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const parentDir = dir.split('/').slice(0, -1).join('/') || '/';
+                window.busytexWorker.postMessage({ type: "listFiles", dir: parentDir });
+            });
+            ul.appendChild(liPrev);
+        }
+
+        const n = node.children || [];
+        for (const child of n) {
+            const li = create('li');
+            const row = create('div', 'entry');
+            
+            let newDir = dir + "/" + child.name;
+            li.id = makeIdfromPath(newDir);
+            li.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if(child.kind === 'dir') {
+                    window.busytexWorker.postMessage({ type: "listFiles", dir: newDir });
+                } else {
+                    window.busytexWorker.postMessage({ type: "readTextFile" , filePath: newDir});
+                }
+            });
+
+            const hasKids = child.kind === 'dir' && child.children && child.children.length > 0;
+            
+            const toggle = create('span', 'toggle' + (child.kind==='dir' ? '' : ' hidden'));
+            toggle.textContent = hasKids ? '▾' : '▸';
+            row.appendChild(toggle);
+
+            const name = create('span', 'name ' + (child.kind==='dir' ? 'dir' : 'file'));
+            name.textContent = child.name;
+            row.appendChild(name);
+
+            if (child.kind === 'file' && typeof child.size === 'number') {
+            const size = create('span', 'size');
+            size.textContent = bytes(child.size);
+            row.appendChild(size);
+            }
+
+            li.appendChild(row);
+
+            let childUL = null;
+            if (child.kind === 'dir') {
+            childUL = buildUL(child, newDir);
+            li.appendChild(childUL);
+            // collapse/expand
+            toggle.onclick = () => {
+                const isOpen = toggle.textContent === '▾';
+                toggle.textContent = isOpen ? '▸' : '▾';
+                childUL.style.display = isOpen ? 'none' : '';
+            };
+            if (!hasKids) toggle.classList.remove('hidden');
+            }
+            ul.appendChild(li);
+        }
+        return ul;
+        }
+
+        function bytes(n) {
+        if (n < 1024) return `${n} B`;
+        const units = ['KB','MB','GB','TB'];
+        let u = -1;
+        do { n /= 1024; u++; } while (n >= 1024 && u < units.length-1);
+        return `${n.toFixed(1)} ${units[u]}`;
+        }
+  </script>
+
+  <script type="module">
+    const initialEditorText = await fetch("../typescript/test/assets/test.tex").then((result) => result.text());
+    document.getElementById("latexInput").value = initialEditorText;
+
+    const worker = new Worker("worker.js");
+    window.busytexWorker = worker;
+    worker.postMessage({ type: "initialize" });
+
+    let numMessages = 0;
+
+    worker.onmessage = async (event) => {
+        console.log("Main thread recieved", event)
+        if (event.data.type === "initialized") {
+            worker.postMessage({ type: "addPackage", file: "/packages/emojisimple.zip", toFSPath: "/TexLive/texlive/Contents/live" });
+            // worker.postMessage({ type: "downloadFile", url: "/packages/emojisimple.sty", fsDirPath: "/xxx", fileName: "emojisimple.sty" });
+            
+            worker.postMessage({ type: "listFiles", dir: "/" });
+        } else if (event.data.type === "print") {
+            log(`${event.data.message}`);
+            // setLogContent([...logContent, <p className="m-0 p-0 text-monospace" key={numMessages++}>{event.data.message}</p>]);
+        } else if (event.data.type === "printErr") {
+            log(`${event.data.message}`);
+            // setLogContent([...logContent, <p className="m-0 p-0 text-monospace text-danger" key={numMessages++}>{event.data.message}</p>]);
+        } else if (event.data.type === "compiled") {
+            // setIsCompiling(false);
+            // setPdfDataUrl(event.data.pdf);
+            // setLogContent([...logContent, <p className="m-0 p-0 text-monospace text-success" key={numMessages++}>Compile done!</p>]);
+            
+            let previewElement = document.getElementById('preview');
+            previewElement.src = event.data.pdf;
+        }
+        
+        else if (event.data.type === "fileCreated" || event.data.type === "folderCreated") {
+            worker.postMessage({ type: "listFiles", dir: el('#emscripten-status').textContent });
+        }
+
+        else if (event.data.type === "listFilesResult") {
+            const path = event.data.path;
+            const entries = event.data.files;
+            console.log("Files:", entries);
+            // const fileList = document.getElementById("fileList");
+            // fileList.innerHTML = "";
+           
+            const status = el('#emscripten-status');
+            const target = el('#emscripten-tree');
+            status.textContent = '';
+
+
+            const parent = el(makeIdfromPath(path));
+
+            const tree = { name: path, kind: 'dir', children: entries, absolutePath: path };
+
+            if(parent) {
+                console.log("xxx Rendering tree at parent", parent, "for path", path);
+                renderTree(parent, tree, path);
+            } else {
+                console.log("xxx Rendering tree at target", target, "for path", path);
+                renderTree(target, tree, path);
+            }
+            status.textContent = `${path}`;
+ 
+            // entries.forEach(e => {
+            //     const fullPath = path + "/" + e;
+            //     const li = document.createElement("li");
+            //     li.textContent = fullPath;
+            //     fileList.appendChild(li);
+            //     // try {
+            //     // if (FS.isDir(FS.lookupPath(fullPath).node.mode)) {
+            //     //     const subUl = document.createElement("ul");
+            //     //     li.appendChild(subUl);
+            //     //     listDir(fullPath, subUl);
+            //     // }
+            //     // } catch {}
+            // });
+
+        } else if (event.data.type === "readTextFileContent") {
+            console.log(`File ${event.data.filePath} content: ${event.data.content}`);
+          
+            const result = await editFileDialog({
+                title: event.data.filePath,
+                content: event.data.content,
+                onSave: (text) => {
+                    window.busytexWorker.postMessage({ type: "writeFile", path: event.data.filePath, content: text });
+                }
+            });
+            console.log("Dialog result:", result);
+        } else if (event.data.type === "fileUpdated") {
+            console.log("fileUpdated: ", event.data.path);
+        }
+        
+    }
+
+    let compileBtn = document.getElementById('compileBtn');
+    compileBtn.addEventListener('click', () => {
+        console.log("Compiling...");
+        worker.postMessage({type: "compile", tex:  document.getElementById("latexInput").value})
+    });
+
+  </script>
+
+  <script>
+    const logEl = document.getElementById('log');
+    function log(msg) {
+        const p = create('p');
+        p.textContent = msg;
+        logEl.appendChild(p);
+       logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    // Toggle collapse/expand
+    document.querySelectorAll(".toggleBtn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        const section = e.target.closest("section");
+        const isCollapsed = section.classList.toggle("collapsed");
+        e.target.textContent = isCollapsed ? "Show" : "Hide";
+      });
+    });
+
+    function refreshFiles() {
+       window.busytexWorker.postMessage({ type: "listFiles", dir: el('#emscripten-path').value });
+    }
+
+    // async function compileLatex() {
+    //   log("Starting compilation...");
+    //   const source = document.getElementById("latexInput").value;
+    //   FS.writeFile("/main.tex", source);
+    //   try {
+    //     await Module.ccall("busytex_compile", "number", ["string"], ["main.tex"]);
+    //     log("Compile finished, reading PDF...");
+    //     const pdfData = FS.readFile("/main.pdf");
+    //     const blob = new Blob([pdfData], { type: "application/pdf" });
+    //     const url = URL.createObjectURL(blob);
+    //     document.getElementById("preview").src = url;
+    //     log("PDF loaded into preview.");
+    //     refreshFiles();
+    //   } catch (err) {
+    //     log("Error: " + err);
+    //   }
+    // }
+    // document.getElementById("compileBtn").addEventListener("click", compileLatex);
+    document.getElementById("emscripten-list").addEventListener("click", refreshFiles);
+  </script>
+
+
+
+<script>
+/**
+ * Show a filename dialog.
+ * @param {Object} opts
+ * @param {string} [opts.title="Save As"]
+ * @param {string} [opts.placeholder="main.tex"]
+ * @param {string} [opts.defaultValue=""]
+ * @param {(name:string)=>string|true} [opts.validate] return true if ok, or string error
+ * @param {(name:string)=>void} [opts.onOk] callback when OK clicked with valid name
+ * @returns {Promise<string|null>} filename or null if canceled
+ */
+function promptFilename(opts = {}) {
+  const dlg = document.getElementById('filenameDialog');
+  const form = document.getElementById('filenameForm');
+  const input = document.getElementById('filenameInput');
+  const err = document.getElementById('filenameError');
+  const okBtn = document.getElementById('okBtn');
+  const titleEl = document.getElementById('filenameTitle');
+  const closeBtn = dlg.querySelector('.closeBtn');
+
+  // apply options
+  titleEl.textContent = opts.title || 'Save As';
+  input.placeholder = opts.placeholder || 'main.tex';
+  input.value = opts.defaultValue || '';
+  err.textContent = '';
+
+  // default validation
+  const validate = opts.validate || ((name) => {
+    if (!name.trim()) return 'Please enter a file name.';
+    if (/[\\/:*?"<>|]/.test(name)) return 'Invalid characters: \\ / : * ? " < > |';
+    return true;
+  });
+
+  function updateValidity() {
+    const v = validate(input.value);
+    if (v === true) {
+      err.textContent = '';
+      okBtn.disabled = false;
+    } else {
+      err.textContent = v;
+      okBtn.disabled = true;
+    }
+  }
+  updateValidity();
+  input.addEventListener('input', updateValidity);
+
+  return new Promise((resolve) => {
+    function cleanup(result) {
+      dlg.removeEventListener('close', onClosed);
+      closeBtn.removeEventListener('click', onCloseBtn);
+      resolve(result);
+    }
+
+    function onClosed() {
+      const { returnValue } = dlg; // "ok" or "cancel"
+      if (returnValue === 'ok') {
+        const val = input.value.trim();
+        opts.onOk && opts.onOk(val); // 🔔 callback on OK
+        cleanup(val);
+      } else {
+        cleanup(null);
+      }
+    }
+
+    function onCloseBtn() {
+      dlg.close('cancel');
+    }
+
+    form.addEventListener('submit', (e) => {
+      const v = validate(input.value);
+      if (v !== true) {
+        e.preventDefault();
+        err.textContent = v;
+      }
+    });
+
+    dlg.addEventListener('close', onClosed);
+    closeBtn.addEventListener('click', onCloseBtn);
+
+    dlg.showModal();
+    setTimeout(() => { input.focus(); input.select(); }, 0);
+  });
+}
+</script>
+
+<script>
+/**
+ * Show a dialog to edit file content.
+ * @param {Object} opts
+ * @param {string} [opts.title="Edit File"]
+ * @param {string} [opts.content=""]
+ * @param {(text:string)=>void} [opts.onSave] callback when Save clicked
+ * @returns {Promise<string|null>} resolves edited content or null if discarded
+ */
+function editFileDialog(opts = {}) {
+  const dlg = document.getElementById('editFileDialog');
+  const textarea = document.getElementById('editFileTextarea');
+  const titleEl = document.getElementById('editFileTitle');
+  const closeBtn = dlg.querySelector('.closeBtn');
+  const saveBtn = dlg.querySelector('.save');
+  const discardBtn = dlg.querySelector('.discard');
+
+  titleEl.textContent = opts.title || "Edit File";
+  textarea.value = opts.content || "";
+
+  return new Promise((resolve) => {
+    function cleanup(result) {
+      dlg.removeEventListener('close', onClosed);
+      closeBtn.removeEventListener('click', onClose);
+      saveBtn.removeEventListener('click', onSave);
+      discardBtn.removeEventListener('click', onDiscard);
+      resolve(result);
+    }
+
+    function onClosed() {
+      const choice = dlg.returnValue;
+      if (choice === "save") {
+        const text = textarea.value;
+        opts.onSave && opts.onSave(text);
+        cleanup(text);
+      } else {
+        cleanup(null);
+      }
+    }
+
+    function onClose() { dlg.close("discard"); }
+    function onSave() { dlg.close("save"); }
+    function onDiscard() { dlg.close("discard"); }
+
+    dlg.addEventListener("close", onClosed);
+    closeBtn.addEventListener("click", onClose);
+    saveBtn.addEventListener("click", onSave);
+    discardBtn.addEventListener("click", onDiscard);
+
+    dlg.showModal();
+    setTimeout(() => textarea.focus(), 0);
+  });
+}
+</script>
+
+</body>
 </html>

@@ -1,0 +1,135 @@
+% emojisimple.sty
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{emojisimple}[2025/08/18 Minimal custom emoji commands]
+
+% Requires amssymb for some extra math symbols
+\RequirePackage{amssymb}
+% Load amsmath for \DeclareMathOperator
+\RequirePackage{amsmath}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs}
+\RequirePackage{hyperref}
+
+
+% Custom shortcuts
+\newcommand{\important}[1]{\textbf{\textcolor{red}{#1}}}
+\newcommand{\highlight}[1]{\colorbox{yellow}{#1}}
+\newcommand{\cool}[1]{\textsf{\textit{#1}}}
+
+
+% Quicker references
+\newcommand{\fig}[1]{Figure~\ref{#1}}
+\newcommand{\tbl}[1]{Table~\ref{#1}}
+\newcommand{\eqn}[1]{Equation~(\ref{#1})}
+\newcommand{\chap}[1]{Chapter~\ref{#1}}
+\newcommand{\secRef}[1]{Section~\ref{#1}}
+
+% Common Latin abbreviations
+\newcommand{\ie}{i.e.\ }
+\newcommand{\eg}{e.g.\ }
+\newcommand{\etal}{et~al.\ }
+
+% Fast formatting
+\newcommand{\todo}[1]{\textcolor{red}{TODO: #1}}
+\newcommand{\note}[1]{\textcolor{blue}{Note: #1}}
+
+
+
+
+% Custom text-style symbols
+\newcommand{\checkmarkSymbol}{\checkmark}
+\newcommand{\xmark}{\ding{55}} % requires pifont
+\newcommand{\warning}{\textbf{⚠}} % works in Unicode engines
+
+% Short math aliases
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\CC}{\mathbb{C}}
+
+
+
+
+
+% Common operators
+\DeclareMathOperator{\grad}{grad}
+\DeclareMathOperator{\divergence}{div}
+\DeclareMathOperator{\curl}{curl}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\sign}{sgn}
+
+% Probability/statistics
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\E}{\mathbb{E}}
+\DeclareMathOperator{\Prob}{\mathbb{P}}
+
+% Vector/matrix shorthands
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+
+% Derivatives
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\pdd}[2]{\frac{\partial^2 #1}{\partial #2^2}}
+\newcommand{\od}[2]{\frac{\mathrm{d} #1}{\mathrm{d} #2}}
+\newcommand{\odd}[2]{\frac{\mathrm{d}^2 #1}{\mathrm{d} #2^2}}
+
+
+
+
+
+
+
+% % ---------- FIGURES ----------
+% % Insert figure easily: \fig{filename}{caption}{label}
+% \newcommand{\fig}[3]{
+%   \begin{figure}[h]
+%     \centering
+%     \includegraphics[width=0.8\linewidth]{#1}
+%     \caption{#2}
+%     \label{fig:#3}
+%   \end{figure}
+% }
+
+% % ---------- TABLES ----------
+% % Simple table: \tbl{caption}{label}{content}
+% \newcommand{\tbl}[3]{
+%   \begin{table}[h]
+%     \centering
+%     \caption{#1}
+%     \label{tab:#2}
+%     #3
+%   \end{table}
+% }
+
+% % ---------- EQUATIONS ----------
+% % Shortcut for numbered equation
+% \newcommand{\eqn}[2]{
+%   \begin{equation}
+%     #1
+%     \label{eq:#2}
+%   \end{equation}
+% }
+
+% Inline math shortcut
+\newcommand{\m}[1]{\ensuremath{#1}}
+
+% % ---------- STRUCTURE ----------
+% \newcommand{\chap}[1]{\chapter{#1}}
+% \newcommand{\sect}[1]{\section{#1}}
+% \newcommand{\subsect}[1]{\subsection{#1}}
+
+% ---------- REFERENCES ----------
+\newcommand{\figref}[1]{Figure~\ref{fig:#1}}
+\newcommand{\tabref}[1]{Table~\ref{tab:#1}}
+\newcommand{\eqrefc}[1]{Eq.~(\ref{eq:#1})}
+\newcommand{\secref}[1]{Section~\ref{#1}}
+\newcommand{\chapref}[1]{Chapter~\ref{#1}}
+
+% ---------- COMMON SHORTCUTS ----------
+% \newcommand{\todo}[1]{\textcolor{red}{TODO: #1}}
