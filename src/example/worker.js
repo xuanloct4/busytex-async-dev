@@ -26,11 +26,17 @@ onmessage = async (event) => {
         postMessage({ type: "initialized" });
     } else if (event.data.type === "compile") {
         busytexAsync.addFile("main.tex", event.data.tex);
-        await busytexAsync.run(["pdflatex", "-interaction=nonstopmode", "main.tex"]);
-        let result = busytexAsync.readFile("main.pdf");
-        let blob = new Blob([result], { type: 'application/pdf' });
+        try {
+            await busytexAsync.run(["pdflatex", "-interaction=nonstopmode", "main.tex"]);
+   
+            let result = busytexAsync.readFile("main.pdf");
+            let blob = new Blob([result], { type: 'application/pdf' });
+            postMessage({ type: "compiled", pdf: URL.createObjectURL(blob) });
+        } catch (error) {
+            console.log(`error: ${error}`);
+            postMessage({ type: "compiled"});
+        }
         
-        postMessage({ type: "compiled", pdf: URL.createObjectURL(blob) });
     }
 
     else if (event.data.type === "addPackage") {

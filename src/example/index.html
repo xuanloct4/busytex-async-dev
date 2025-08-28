@@ -46,6 +46,12 @@
       align-items: center;
     }
 
+    section > .upper-section {
+        flex: 1 1 auto;    /* content expands to fill remaining height */
+        display: flex;     /* so children can stretch */
+        flex-direction: column;
+    }
+
     /* collapsed state */
     section.collapsed {
       flex: 0 0 auto;
@@ -148,7 +154,7 @@
     <!-- Input LaTeX -->
     <section id="editorSection">
       <h3>LaTeX Code <button class="toggleBtn">Hide</button></h3>
-      <div class="content">
+      <div class="content upper-section">
         <textarea id="latexInput">\documentclass{article}
 \begin{document}
 Hello, LaTeX in the browser!
@@ -157,17 +163,17 @@ Hello, LaTeX in the browser!
     </section>
 
     <!-- PDF Preview (collapsed initially) -->
-    <section id="previewSection" class="collapsed">
-      <h3>PDF Preview <button class="toggleBtn">Show</button></h3>
-      <div class="content">
+    <section id="previewSection">
+      <h3>PDF Preview <button class="toggleBtn">Hide</button></h3>
+      <div class="content upper-section">
         <iframe id="preview"></iframe>
       </div>
     </section>
 
     <!-- File system -->
-    <section id="filesSection">
-      <h3>Filesystem <button class="toggleBtn">Hide</button></h3>
-      <div class="content"  style="overflow: scroll;">
+    <section id="filesSection" class="collapsed">
+      <h3>Filesystem <button class="toggleBtn">Show</button></h3>
+      <div class="content upper-section"  style="overflow: scroll;">
         <div class="controls">
             <label class="path">Start path:</label>
             <input id="emscripten-path" type="text" value="/" />
@@ -373,6 +379,14 @@ Hello, LaTeX in the browser!
   </script>
 
   <script type="module">
+    window.isBusyTexInitialized = false;
+    window.isBusyCompiling = false;
+
+    function updateCompileButton() {
+        let compileBtn = document.getElementById('compileBtn');
+        compileBtn.disabled = !window.isBusyTexInitialized || window.isBusyCompiling;
+    }
+
     const initialEditorText = await fetch("../typescript/test/assets/test.tex").then((result) => result.text());
     document.getElementById("latexInput").value = initialEditorText;
 
@@ -385,6 +399,8 @@ Hello, LaTeX in the browser!
     worker.onmessage = async (event) => {
         console.log("Main thread recieved", event)
         if (event.data.type === "initialized") {
+            window.isBusyTexInitialized = true;
+            updateCompileButton();
             worker.postMessage({ type: "addPackage", file: "/packages/emojisimple.zip", toFSPath: "/TexLive/texlive/Contents/live" });
             // worker.postMessage({ type: "downloadFile", url: "/packages/emojisimple.sty", fsDirPath: "/xxx", fileName: "emojisimple.sty" });
             
@@ -396,12 +412,16 @@ Hello, LaTeX in the browser!
             log(`${event.data.message}`);
             // setLogContent([...logContent, <p className="m-0 p-0 text-monospace text-danger" key={numMessages++}>{event.data.message}</p>]);
         } else if (event.data.type === "compiled") {
+            window.isBusyCompiling = false;
+            updateCompileButton();
             // setIsCompiling(false);
             // setPdfDataUrl(event.data.pdf);
             // setLogContent([...logContent, <p className="m-0 p-0 text-monospace text-success" key={numMessages++}>Compile done!</p>]);
             
-            let previewElement = document.getElementById('preview');
-            previewElement.src = event.data.pdf;
+            if (event.data.pdf) {
+                let previewElement = document.getElementById('preview');
+                previewElement.src = event.data.pdf;
+            }
         }
         
         else if (event.data.type === "fileCreated" || event.data.type === "folderCreated") {
@@ -467,8 +487,12 @@ Hello, LaTeX in the browser!
     let compileBtn = document.getElementById('compileBtn');
     compileBtn.addEventListener('click', () => {
         console.log("Compiling...");
+        window.isBusyCompiling = true;
+        updateCompileButton();
         worker.postMessage({type: "compile", tex:  document.getElementById("latexInput").value})
     });
+
+    updateCompileButton();
 
   </script>
 
