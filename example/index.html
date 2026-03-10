@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LaTeX Playground</title>
   <style>
     html, body {
@@ -223,6 +224,7 @@ Hello, LaTeX in the browser!
   </header>
   <textarea id="editFileTextarea"></textarea>
   <footer>
+    <button class="download">Download</button>
     <button class="save">Save</button>
     <button class="discard">Discard</button>
   </footer>
@@ -475,6 +477,31 @@ Hello, LaTeX in the browser!
                 content: event.data.content,
                 onSave: (text) => {
                     window.busytexWorker.postMessage({ type: "writeFile", path: event.data.filePath, content: text });
+                },
+                onDownload: (text) => {
+                    // const link = createDownloadLink(event.data.content, event.data.filePath);
+                    // link.click(); 
+                    // link.remove(); 
+
+                    // 1️⃣ Infer filename and MIME type
+                    const fileName = event.data.filePath.split('/').pop();
+                    const ext = fileName.split('.').pop().toLowerCase();
+                    
+                    const mimeMap = {
+                        txt: 'text/plain',
+                        html: 'text/html',
+                        js: 'application/javascript',
+                        json: 'application/json',
+                        png: 'image/png',
+                        jpg: 'image/jpeg',
+                        jpeg: 'image/jpeg',
+                        pdf: 'application/pdf',
+                        mp4: 'video/mp4',
+                    };
+                    
+                    const mimeType = mimeMap[ext] || 'application/octet-stream';
+                    console.log(`xxx Creating download link for ${fileName} with MIME type ${mimeType}`);
+                    downloadFromBytes(event.data.content, fileName, mimeType);
                 }
             });
             console.log("Dialog result:", result);
@@ -624,6 +651,94 @@ function promptFilename(opts = {}) {
     setTimeout(() => { input.focus(); input.select(); }, 0);
   });
 }
+
+
+
+
+  function getMimeType(filePath) {
+    const ext = filePath.split('.').pop().toLowerCase();
+    const map = {
+        html: 'text/html',
+        js: 'application/javascript',
+        json: 'application/json',
+        css: 'text/css',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        png: 'image/png',
+        gif: 'image/gif',
+        mp4: 'video/mp4',
+        pdf: 'application/pdf',
+        txt: 'text/plain'
+    };
+    return map[ext] || 'application/octet-stream';
+  }
+  function createDownloadLink(uint8Array, filePath) {
+  // 1️⃣ Infer filename and MIME type
+  const fileName = filePath.split('/').pop();
+  const ext = fileName.split('.').pop().toLowerCase();
+  
+  const mimeMap = {
+    txt: 'text/plain',
+    html: 'text/html',
+    js: 'application/javascript',
+    json: 'application/json',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    pdf: 'application/pdf',
+    mp4: 'video/mp4',
+  };
+  
+  const mimeType = mimeMap[ext] || 'application/octet-stream';
+
+  console.log(`xxx Creating download link for ${fileName} with MIME type ${mimeType}`);
+  
+  // 2️⃣ Create Blob from byte array
+  const blob = new Blob([uint8Array], { type: mimeType });
+  
+  // 3️⃣ Create object URL
+  const url = URL.createObjectURL(blob);
+  
+  // 4️⃣ Create <a> link
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName; // triggers download with original filename
+  a.textContent = `Download ${fileName}`;
+  
+  // (optional) add to DOM
+  document.body.appendChild(a);
+  
+  return a;
+}
+
+function uint8ToBase64(uint8Array) {
+  let binary = '';
+  const len = uint8Array.byteLength;
+  for (let i = 0; i < len; i++) {
+    binary += String.fromCharCode(uint8Array[i]);
+  }
+  return btoa(binary);
+}
+
+    function downloadFromBytes(bytes, filename, mimeType) {
+        const base64 = uint8ToBase64(bytes);
+        if (window.webkit && window.webkit.messageHandlers) {
+            window.webkit.messageHandlers.downloadFile.postMessage({
+                base64: base64,
+                filename: filename
+            });
+        } else {
+            const href = `data:${mimeType};base64,${base64}`;
+            const link = document.createElement('a');
+            link.href = href;
+            link.download = filename;
+            link.textContent = 'Download PDF';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            document.body.removeChild(link);
+        }
+    }
 </script>
 
 <script>
@@ -642,9 +757,13 @@ function editFileDialog(opts = {}) {
   const closeBtn = dlg.querySelector('.closeBtn');
   const saveBtn = dlg.querySelector('.save');
   const discardBtn = dlg.querySelector('.discard');
+  const downloadBtn = dlg.querySelector('.download');
 
   titleEl.textContent = opts.title || "Edit File";
-  textarea.value = opts.content || "";
+
+  var uint8array = new TextEncoder("utf-8").encode("Plain Text");
+  var string = new TextDecoder().decode(opts.content);
+  textarea.value = string || "";
 
   return new Promise((resolve) => {
     function cleanup(result) {
@@ -652,6 +771,7 @@ function editFileDialog(opts = {}) {
       closeBtn.removeEventListener('click', onClose);
       saveBtn.removeEventListener('click', onSave);
       discardBtn.removeEventListener('click', onDiscard);
+      downloadBtn.removeEventListener('click', onDownload);
       resolve(result);
     }
 
@@ -661,7 +781,13 @@ function editFileDialog(opts = {}) {
         const text = textarea.value;
         opts.onSave && opts.onSave(text);
         cleanup(text);
-      } else {
+      }
+       else if (choice === "download") {
+        const text = textarea.value;
+        opts.onDownload && opts.onDownload(text);
+        cleanup(text);
+      }
+       else {
         cleanup(null);
       }
     }
@@ -669,11 +795,13 @@ function editFileDialog(opts = {}) {
     function onClose() { dlg.close("discard"); }
     function onSave() { dlg.close("save"); }
     function onDiscard() { dlg.close("discard"); }
+    function onDownload() { dlg.close("download"); }
 
     dlg.addEventListener("close", onClosed);
     closeBtn.addEventListener("click", onClose);
     saveBtn.addEventListener("click", onSave);
     discardBtn.addEventListener("click", onDiscard);
+    downloadBtn.addEventListener("click", onDownload);
 
     dlg.showModal();
     setTimeout(() => textarea.focus(), 0);

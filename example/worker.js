@@ -28,7 +28,12 @@ onmessage = async (event) => {
         busytexAsync.addFile("main.tex", event.data.tex);
         try {
             await busytexAsync.run(["pdflatex", "-interaction=nonstopmode", "main.tex"]);
-   
+        } catch (error) {
+            console.log(`error: ${error}`);
+            postMessage({ type: "compiled"});
+        }
+        
+        try {
             let result = busytexAsync.readFile("main.pdf");
             let blob = new Blob([result], { type: 'application/pdf' });
             postMessage({ type: "compiled", pdf: URL.createObjectURL(blob) });
@@ -78,7 +83,7 @@ onmessage = async (event) => {
     } 
     else if (event.data.type === "readTextFile") {
         const filePath = event.data.filePath;
-        const content = await busytexAsync.readFileFrom(filePath);
+        const content = await busytexAsync.readFileFrom(filePath, true);
         postMessage({ type: "readTextFileContent", content: content, filePath: filePath });
     }
 
